@@ -1,0 +1,9 @@
+# Official Ultralytics stack: model, loss, trainer and metrics
+ultralytics>=8.3
+
+# Data handling / overlays
+pillow>=10.0
+numpy>=1.26
+
+# Tests
+pytest>=8.0
