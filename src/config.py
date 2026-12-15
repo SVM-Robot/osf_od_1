@@ -24,7 +24,7 @@ N_FOLDS = 5
 # no-data fill = pixel >= MASK_THRESHOLD (the 255 fill + fringe) or pixel == 0 (the 0 band);
 # both are fill, not backscatter (detailed_dataset_info.md: "mask 255/0 in every loss")
 MASK_THRESHOLD = 250
-# boxes this covered by the no-data fill carry no usable signal (the 426 "fully-masked" boxes)
+# boxes this covered by the no-data fill carry no usable signal (1 box >= 95 %, 284 >= 50 %)
 DEFAULT_MAX_MASK_FRAC = 0.95
 
 # --- runs --------------------------------------------------------------------

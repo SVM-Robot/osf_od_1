@@ -55,15 +55,16 @@ pip install -r requirements.txt      # adds ultralytics>=8.3 into the venv
 The dataset README (`detailed_dataset_info.md`) and `stats.json` drive every choice here.
 
 * **One label file.** `label/label.txt` is a single line of
-  `id:…,image_id:…,category_id:1..5,bbox:cx,cy,w,h` records; the bbox is normalised. `src.dataset`
-  parses it and stores the class 0-indexed.
+  `id:…,image_id:…,category_id:1..5,bbox:x,y,w,h` records; the bbox is normalised, `x,y` is the
+  top-left corner (COCO: `x+w <= 1`, `y+h <= 1` for all 24 940 boxes). `src.dataset` parses it into
+  centre form (`cx = x + w/2, cy = y + h/2`) and stores the class 0-indexed.
 * **Leakage-free grouped splits.** `splits_grouped.csv` keeps similar scenes (`group_id`) intact,
   so the val side of a fold shares no scene with its train side. That is the protocol: **5-fold
   CV, no static test set** — the val split is the held-out set, aggregated over the five folds.
   (`splits_random.csv` is the leaky control; `splits_nested.csv` seals a test set if you want one.)
 * **Land / no-data fill.** No-data is `pixel >= 250` (the 255 fill) **or** `0` (the 0 band present in
   nearly every chip), not backscatter. A box lying (>95 %) on that fill carries no signal;
-  `prepare_dataset` drops the 426 such boxes and reports how many per split (`--max-mask-frac`,
+  `prepare_dataset` drops the 1 such box and reports how many per split (`--max-mask-frac`,
   `--keep-masked` to keep all). See §6 for what is and is not masked in the loss.
 * **Scale imbalance.** `os` is 43 % of boxes but ~38 px median area and ~7 px minimum; `bs`/`si`/`rc`
   carry huge scene-wide boxes. A small `imgsz` destroys oil, so the default is **imgsz 1536**
@@ -148,7 +149,7 @@ boxes, not on pixels, and offers no mask hook — so the `>=250` fill and `0` ba
 the network as intensity (Ultralytics letterbox padding, a grey `114`, is separate and added
 outside the chip). What the pipeline *does* do with the mask is **metadata-level**: `prepare_dataset`
 measures each box's coverage by the no-data fill (`pixel >= 250` or `0`) and drops boxes that lie
-(>95 %) on it, so the 426 signal-less boxes never enter training or the metrics.
+(>95 %) on it, so the 1 signal-less box never enters training or the metrics.
 
 Closing the gap for real requires one of:
 

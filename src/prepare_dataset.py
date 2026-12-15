@@ -12,8 +12,8 @@ leakage-free held-out set; there is no static test split - that is the 5-fold pr
 Chips keep their native size: Ultralytics letterboxes to ``imgsz`` itself.
 
 A box that lies (almost) entirely on the no-data fill (``pixel >= 250`` or the ``0`` band)
-carries no backscatter signal, so it is dropped (``--max-mask-frac``, default 0.95 -> the
-426 fully-masked boxes).  Use ``--keep-masked`` to keep every box.
+carries no backscatter signal, so it is dropped (``--max-mask-frac``, default 0.95 -> 1 box).
+Use ``--keep-masked`` to keep every box.
 
 Usage::
 

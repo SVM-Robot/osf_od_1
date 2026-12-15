@@ -4,9 +4,13 @@
 
     annotations:id:1,image_id:1,category_id:3,bbox:0.175,0.682,0.027,0.035,id:2,...
 
-i.e. repeated ``id:<n>,image_id:<n>,category_id:<n>,bbox:<cx>,<cy>,<w>,<h>`` with the bbox
-normalised to ``[0, 1]``.  ``category_id`` is 1..5 = ``bs,lw,os,rc,si`` and is stored here
-0-indexed, which is what YOLO labels need.
+i.e. repeated ``id:<n>,image_id:<n>,category_id:<n>,bbox:<x_min>,<y_min>,<w>,<h>`` with the
+bbox normalised to ``[0, 1]`` and ``(x_min, y_min)`` the **top-left corner** (COCO convention:
+``x_min + w <= 1`` and ``y_min + h <= 1`` hold for every box of the file, and boxes flush with
+the border have ``x_min == 0`` / ``y_min == 0``).  ``Box`` stores the equivalent centre form
+``cx = x_min + w/2, cy = y_min + h/2``, which is what YOLO labels and the drawing helpers want.
+``category_id`` is 1..5 = ``bs,lw,os,rc,si`` and is stored here 0-indexed, which is what YOLO
+labels need.
 
 The split tables (``additional_ds_info/splits_grouped.csv``) assign each ``sample_id`` to a
 fold; groups are kept intact, so a fold is a leakage-free held-out set.
@@ -58,7 +62,10 @@ def parse_annotations(text: str, num_classes: int = 5) -> dict[int, list[Box]]:
         cls = int(category_id) - 1
         if not 0 <= cls < num_classes:
             raise ValueError(f"category_id {category_id} outside 1..{num_classes}")
-        out.setdefault(int(image_id), []).append(Box(cls, float(x), float(y), float(w), float(h)))
+        bw, bh = float(w), float(h)
+        out.setdefault(int(image_id), []).append(
+            Box(cls, float(x) + bw / 2, float(y) + bh / 2, bw, bh)  # top-left -> centre
+        )
     return out
 
 

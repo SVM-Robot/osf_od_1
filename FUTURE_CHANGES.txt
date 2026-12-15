@@ -1,0 +1,30 @@
+Future changes - NOT applied. Notes for the next runs on osf_od_1.
+
+State after the 2026-12-14 label fix (src/dataset.py: COCO top-left -> centre): every run made
+before it (runs/osf_od_1/i1536, i1536pre) was trained on labels shifted by half a box and is
+invalid. The 1536 knobs below are the run's current defaults.
+
+None of these flags exist in src/model.py's train parser; each needs ~2 lines there plus a
+line in scripts/j_train.sh (TRAIN_ARGS).
+
+1. Schedule - biggest lever, applies to scratch and pretrained alike (trainer.py)
+   - nbs: batch=4 with nbs=64 -> accumulate 16 -> 58 optimizer steps/epoch; 50 epochs is ~3k steps.
+     Set nbs = batch (accumulate 1) or batch 16 / nbs 64 -> 4-16x more steps per epoch.
+   - optimizer: auto picks AdamW lr 0.002*5/(4+nc)=1.1e-3 when iterations < 10k and ignores lr0=0.01.
+     Force SGD lr0=0.01 for from-scratch, or keep AdamW with many more steps.
+   - epochs 300, patience 50 (stopping counts epochs, not steps).
+2. rect: True (train only; val is already rect via detect/train.py:74)
+   - rectangular batches from the batch's aspect (base.py set_rectangle); saves ~33 % of the
+     1536^2 canvas on these 1.53:1 chips -> spend on batch or imgsz. Same object scale as now.
+   - caveats: shuffle=False (aspect-sorted order), mutually exclusive with mosaic, single GPU only.
+3. cls_pw: 1.0 - inverse-frequency class weights (ultralytics utils/loss.py -> class_weights);
+   si 1770 / bs 3054 boxes vs os 10763.
+4. flipud: 0.5 (and/or degrees) - bs/si are defined by filament orientation; policy is fliplr only.
+5. Capacity - yolo11s.pt / yolo11m.pt (download on an internet node; MODEL=weights/yolo11s.pt).
+6. imgsz 2048 / tiling - only if os (currently the best class) stalls; os median 21.5 px at 1536.
+7. Model - P2-P6 fusion (MDODNet's DFF) as a custom yaml, weights loaded from yolo11 via
+   YOLO(cfg).load('yolo11m.pt'); no pretrained P2/P6 weights exist.
+8. Loss - Focal-EIoU (needs a loss/trainer override); anchor head last, only for paper parity.
+
+Protocol reminders: score with src.evaluate / scripts/j_eval.sh (all boxes and without the >70 %
+boxes). The big-box filter moves mAP50 by only ~+0.0008, so do not expect it to matter.

@@ -47,7 +47,8 @@ def test_labels_are_normalised_and_trees_mirror(tmp_path):
     assert counts["val"] == {"images": 1, "boxes": 1, "masked_dropped": 0}
     fold_dir = out / "fold_0"
     line = (fold_dir / "labels" / "train" / "1.txt").read_text().split()
-    assert line == ["2", "0.500000", "0.500000", "0.200000", "0.400000"]  # category_id 3 -> class 2
+    # bbox 0.5,0.5,0.2,0.4 is top-left -> centre 0.6,0.7; category_id 3 -> class 2
+    assert line == ["2", "0.600000", "0.700000", "0.200000", "0.400000"]
     check_fold(fold_dir)
 
 

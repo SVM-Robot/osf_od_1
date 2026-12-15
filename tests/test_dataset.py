@@ -24,16 +24,23 @@ from src.dataset import (  # noqa: E402
 ANN = (
     "annotations:id:1,image_id:1,category_id:3,bbox:0.5,0.5,0.1,0.2,"
     "id:2,image_id:1,category_id:1,bbox:0.1,0.1,0.02,0.02,"
-    "id:3,image_id:2,category_id:5,bbox:0.25,0.75,0.5,0.5"
+    "id:3,image_id:2,category_id:5,bbox:0.25,0.5,0.5,0.5"
 )
 
 
 def test_parse_groups_records_by_image_and_zero_indexes_the_class():
     labels = parse_annotations(ANN)
     assert set(labels) == {1, 2}
-    assert labels[1][0] == Box(cls=2, cx=0.5, cy=0.5, w=0.1, h=0.2)
+    assert labels[1][0] == Box(cls=2, cx=0.55, cy=0.6, w=0.1, h=0.2)  # 0.5,0.5 top-left
     assert labels[1][1].cls == 0  # category_id 1 -> class 0
     assert labels[2][0].cls == 4  # category_id 5 -> class 4
+
+
+def test_parse_reads_the_bbox_as_coco_top_left_plus_size():
+    box = parse_annotations("annotations:id:1,image_id:1,category_id:1,bbox:0,0,0.2,0.4")[1][0]
+    assert box == Box(cls=0, cx=0.1, cy=0.2, w=0.2, h=0.4)
+    cls, cx, cy, w, h = (float(v) for v in box.as_yolo().split())
+    assert (cx - w / 2, cy - h / 2) == (0.0, 0.0)  # round-trips to the file's top-left
 
 
 def test_parse_rejects_a_category_outside_the_configured_range():
@@ -44,7 +51,7 @@ def test_parse_rejects_a_category_outside_the_configured_range():
 def test_read_labels_roundtrips_a_file(tmp_path):
     path = tmp_path / "label.txt"
     path.write_text(ANN)
-    assert read_labels(path)[2] == [Box(cls=4, cx=0.25, cy=0.75, w=0.5, h=0.5)]
+    assert read_labels(path)[2] == [Box(cls=4, cx=0.5, cy=0.75, w=0.5, h=0.5)]
 
 
 def test_as_yolo_clamps_into_the_unit_square():
